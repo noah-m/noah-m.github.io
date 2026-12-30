@@ -1,0 +1,62 @@
+---
+import '@fontsource/barlow/400.css'
+import '@fontsource/barlow/500.css'
+import '@fontsource/barlow/600.css'
+import '@fontsource/barlow-semi-condensed/600.css'
+import '../styles/site.css'
+
+interface Props { title?: string; description: string; image?: string }
+const { title, description, image } = Astro.props
+const full = title ? `${title} | Noah Mould` : 'Noah Mould'
+const here = new URL(Astro.url.pathname, Astro.site)
+const links = [
+  ['About', '/about/'],
+  ['GitHub', 'https://github.com/noah-m'],
+  ['LinkedIn', 'https://linkedin.com/in/noah-mould-4828b22a4'],
+  ['Email', 'mailto:nmould@student.ubc.ca'],
+]
+---
+
+<!doctype html>
+<html lang="en-CA">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{full}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={here} />
+    {import.meta.env.BASE_URL !== '/' && <meta name="robots" content="noindex" />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:title" content={full} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={here} />
+    {image && <meta property="og:image" content={new URL(image, Astro.site)} />}
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="wrap">
+      <a class="name" href="/">Noah Mould</a>
+      <nav aria-label="Main">
+        {links.map(([label, href]) => <a href={href}>{label}</a>)}
+      </nav>
+    </header>
+    <main id="main" class="wrap"><slot /></main>
+    <footer class="wrap">
+      <span>Noah Mould, Vancouver</span>
+      <a href="mailto:nmould@student.ubc.ca">nmould@student.ubc.ca</a>
+    </footer>
+  </body>
+</html>
+
+<style>
+  header, footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 28px; }
+  header { padding-block: 22px 26px; }
+  header a { text-decoration: none; padding-block: 6px; }
+  header nav a:hover, .name:hover { text-decoration: underline; text-decoration-color: var(--mine); text-decoration-thickness: 3px; }
+  .name { font-weight: 600; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+  footer { margin-top: 90px; padding-block: 0 40px; font-size: 16px; color: var(--soft); }
+  footer::before { content: ""; flex-basis: 100%; border-top: 1px solid var(--line); margin-bottom: 18px; }
+</style>

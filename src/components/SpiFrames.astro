@@ -1,0 +1,44 @@
+---
+// Drawing for the Thunderbots page: three 16-bit SPI frames and what the firmware makes of them.
+// The numbers follow the real circuit: divide by 61, 4.096 V reference, 12 bits.
+const frames = [
+  { when: 'Capacitors at 200 V', bits: '1100110011101111', says: '199.96 V', ok: true, why: 'Ends in 1111.' },
+  { when: 'Isolated supply lost', bits: '1111111111111111', says: 'Fault', why: 'The isolator defaults high.' },
+  { when: 'Data line stuck low', bits: '0000000000000000', says: 'Fault', why: 'A real 0 V ends in 1111.' },
+]
+const wave = (bits: string, x: number, step: number, hi: number, lo: number) =>
+  [...bits].map((b, i) => `${i ? 'V' : `M${x} `}${b === '1' ? hi : lo}H${x + (i + 1) * step}`).join('')
+const sizes = [
+  { name: 'big', w: 980, h: 330, x: 226, step: 32, row: (i: number) => 62 + i * 92 },
+  { name: 'small', w: 330, h: 470, x: 5, step: 20, row: (i: number) => 62 + i * 146 },
+]
+---
+
+<figure class="wide">
+  <div class="drawing">
+    {sizes.map(({ name, w, h, x, step, row }) => {
+      const big = name === 'big'
+      const top = (i: number) => (big ? row(i) : row(i) + 26)
+      return (
+        <svg class={name} viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Three 16-bit frames. At 200 volts the last four bits are 1111 and the reading is 199.96 volts. With the isolated supply lost, all 16 bits are ones and it is a fault. With the data line stuck low, all 16 are zeros and it is a fault, because a real zero still ends in 1111.">
+          <rect x={x + 12 * step} y={big ? 44 : 44} width={4 * step} height={h - (big ? 54 : 74)} fill="var(--mine)" opacity="0.28" />
+          <text x={x + 6 * step} y="26" text-anchor="middle" class="soft">12-bit reading</text>
+          <text x={x + 14 * step} y="26" text-anchor="middle" class="soft">{big ? '47 kΩ pull-up' : 'pull-up'}</text>
+          {frames.map(({ when, bits, says, why, ok }, i) => (
+            <g>
+              {big ? <text x="0" y={top(i) + 25} class="strong">{when}</text> : <text x={x} y={row(i) + 8} class="strong">{when}</text>}
+              <path d={wave(bits, x, step, top(i), top(i) + 32)} fill="none" stroke="var(--ink)" stroke-width="2.4" stroke-linejoin="round" />
+              {[...bits].map((b, k) => <text x={x + (k + 0.5) * step} y={top(i) + 54} text-anchor="middle" class="soft" style="font-size:14px">{b}</text>)}
+              {big ? (
+                <g><text x={x + 16 * step + 22} y={top(i) + 14} class="strong">{says}</text><text x={x + 16 * step + 22} y={top(i) + 36}>{why}</text></g>
+              ) : (
+                <text x={x} y={top(i) + 80}><tspan class="strong">{says}.</tspan> {why}</text>
+              )}
+            </g>
+          ))}
+        </svg>
+      )
+    })}
+  </div>
+  <figcaption>The data line as the ESP32 sees it, drawn from the circuit's real numbers. One step (LSB) is 0.061 V.</figcaption>
+</figure>

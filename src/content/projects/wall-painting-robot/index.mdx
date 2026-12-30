@@ -1,0 +1,77 @@
+---
+title: A robot that paints above the baseboard
+summary: It finds the top of the trim by touch and paints a clean strip above it. No masking tape.
+where: UBC, year-long design course (IGEN 330)
+when: September 2024 to April 2025
+order: 4
+cover: ./painting.jpg
+coverAlt: The robot beside a wooden baseboard, with a white painted strip on the wall behind it
+---
+import Photo from '../../../components/Photo.astro'
+import Video from '../../../components/Video.astro'
+import Labelled from '../../../components/Labelled.astro'
+import robot from './robot.jpg'
+import still from './run-still.jpg'
+import strip from './strip.jpg'
+import tests from './test-strips.jpg'
+
+We asked more than 35 people about painting, and the most common complaint was the preparation. For the strip just above the baseboard, that means taping first. So we built a robot that doesn't need the tape.
+
+I led the integration in a team of six. The SolidWorks CAD of the whole robot, the wiring, the actuators, the homing and most of the C++ control code are mine, and I did most of the work on the sensing and the guide wheels.
+
+<Labelled src={robot} alt="The finished robot on a workbench, seen from the front"
+  points={[
+    { x: 53, y: 8.5, text: 'A time-of-flight sensor (VL53L5CX) sees whether the robot is parallel to the wall.' },
+    { x: 24, y: 34, text: 'A stepper motor rolls up a tube of paint, like getting the last bit out of a toothpaste tube.' },
+    { x: 69, y: 46, text: 'The paint comes out through a sponge with a cloth over it.' },
+    { x: 91, y: 27, text: 'Two guide wheels roll along the wall and keep the distance constant.' },
+    { x: 29.5, y: 61.8, text: 'A servo with a rack and pinion slides the limit switches out to reach the wall.' },
+    { x: 47, y: 67.5, text: 'One switch touches the wall. The other lands on top of the trim.' },
+    { x: 60, y: 64, text: 'A stepper and a screw drive raise and lower the whole paint system.' },
+    { x: 40, y: 90, text: 'Omni wheels let it drive sideways. UBC Thunderbots gave us these.' },
+  ]} />
+
+## One run, start to finish
+
+A Raspberry Pi Pico reads the distance sensor and decides what to do next. It sends commands over I2C to an Arduino Mega, which runs the motors and the limit switches.
+
+<Video tall src="/video/wall-painting-robot.mp4" poster={still} label="The robot lining up, finding the trim and painting" caption="A full run, April 2025. Lining up is sped up 4×, and the painting is at real speed." />
+
+1. **Home.** On power-up, the paint system rises until it clicks a limit switch at the top. That's zero for the stepper.
+2. **Line up.** The robot compares the distance on its left with the distance on its right, and turns until they match within 4 mm.
+3. **Drive up.** It creeps forward until the wall is 162 mm away, checking its angle the whole time.
+4. **Find the wall.** The switch arm slides out until the first limit switch clicks.
+5. **Find the trim.** The whole paint system comes down until the second switch lands on the trim. Now it knows how high the trim is, and moves so that the sponge sits just above it.
+6. **Paint.** It pushes its guide wheels against the wall and drives sideways while the paint tube rolls up.
+
+## Leaning on the wall worked better than measuring it
+
+The first plan was to hold a fixed distance from the wall using the sensor. In testing, that was less reliable than driving into the wall at a slight angle and letting the guide wheels do the work. The trim was the same. We tried sonar first, and it was off by about a centimetre. A switch either touches the trim or it doesn't.
+
+## Getting paint onto a wall
+
+<Photo src={tests} side alt="Three test strips of white paint on brown paper, from patchy to clean" caption="Three strips from the same day in March 2025." />
+
+I understood from the beginning that getting paint onto a wall would be trial and error, and that's exactly what happened. Brushes left streaks. A syringe took too much force. The squeeze tube and sponge worked, except for the drips, which stopped once there was a cloth over it.
+
+Since integration always takes longer than expected, I took on the homing code and a new version of the paint dispenser as well. Over 2 weeks I, along with 2 other members of the group, spent over 100 hours prototyping, testing and iterating.
+
+## The emergency stop only cuts the motors
+
+If the stop button goes through a microcontroller, it doesn't work when that microcontroller has crashed. Cutting all of the power works, but then the robot forgets where everything is. So a radio relay cuts power to the motors and nothing else. It works like a latch: if the remote loses signal, the robot stays in whatever state it's in. That's less safe than a remote that has to keep sending a signal, but it was cheap, and the robot is slow.
+
+## How it did
+
+All of this was on a flat wall and a flat floor.
+
+| | Result | Our target |
+| --- | --- | --- |
+| Parallel to the wall | within 2° | 5° |
+| Height of the trim | within 0.5 mm (the switch's own error) | 5 mm |
+| Bottom of the strip above the trim | within 3 mm | 3 mm |
+| Trim it can handle | 8 to 20 cm high | |
+| Cost | $388.42 | $400 |
+
+<Photo src={strip} alt="A straight white strip of paint on brown paper, with the trim board pulled away" caption="The strip after we pulled the trim away." />
+
+This was a proof of concept. It doesn't stop by itself at the end of the wall, it can't do corners, carpet, or trim that changes height, and refilling it is messy. The next version would need a second sensor for the corners, and some feedback on how thick the paint is.

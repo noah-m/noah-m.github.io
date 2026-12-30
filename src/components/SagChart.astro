@@ -1,0 +1,46 @@
+---
+// Noah's measurements from November 12, 2026 (first and last calibration runs). Heights in mm, from calipers.
+const reach = [25, 30, 35, 40, 45, 50, 55, 60, 65, 70]
+const change = (list: number[]) => list.map((h) => h - list[0])
+const before = change([91, 89, 86, 80, 75, 67, 62, 56, 48, 44])
+const after = change([57, 60, 61, 61, 61, 61, 61, 60, 56, 54])
+
+// Drawn twice: once for wide screens and once for phones
+const sizes = [
+  { name: 'big', w: 1000, h: 430, left: 84, right: 864, top: 60, tall: 300, label: 880, ticks: 3, text: 15 },
+  { name: 'small', w: 360, h: 350, left: 34, right: 290, top: 58, tall: 230, label: 298, ticks: 9, text: 14 },
+].map((s) => ({
+  ...s,
+  x: (r: number) => s.left + ((r - 25) / 45) * (s.right - s.left),
+  y: (d: number) => s.top + ((8 - d) / 60) * s.tall,
+}))
+---
+
+<figure class="wide">
+  <div class="drawing">
+    {sizes.map(({ name, w, h, left, right, label, ticks, text, x, y }) => {
+      const path = (list: number[]) => list.map((d, i) => `${i ? 'L' : 'M'}${x(reach[i])} ${y(d)}`).join('')
+      return (
+        <svg class={name} viewBox={`0 0 ${w} ${h}`} style={`font-size:${text}px`} role="img" aria-label="Change in height of the gripper tip as the arm reaches from 25 to 70 centimetres. Before the correction it drops 47 millimetres. After, it stays within a 7 millimetre band.">
+          <text x="0" y="16" class="soft">Height of the tip compared</text>
+          <text x="0" y="34" class="soft">with where it started (mm)</text>
+          {[0, -10, -20, -30, -40, -50].map((d) => (
+            <g>
+              <line x1={left} x2={right} y1={y(d)} y2={y(d)} stroke={d ? '#cfd4d8' : 'var(--ink)'} stroke-width={d ? 1 : 1.6} />
+              <text x={left - 10} y={y(d) + 5} text-anchor="end" class="soft">{d}</text>
+            </g>
+          ))}
+          {reach.filter((_, i) => i % ticks === 0).map((r) => <text x={x(r)} y={h - 34} text-anchor="middle" class="soft">{r} cm</text>)}
+          <text x={(left + right) / 2} y={h - 8} text-anchor="middle" class="soft">Distance from the base</text>
+          <path d={path(before)} fill="none" stroke="var(--ink)" stroke-width="2.5" />
+          {before.map((d, i) => <circle cx={x(reach[i])} cy={y(d)} r="4.5" fill="var(--ink)" />)}
+          <path d={path(after)} fill="none" stroke="var(--mine)" stroke-width="5" />
+          {after.map((d, i) => <circle cx={x(reach[i])} cy={y(d)} r="5.5" fill="var(--mine)" stroke="var(--ink)" stroke-width="1.6" />)}
+          <text x={label} y={y(-47) + 5} class="strong">Before</text>
+          <text x={label} y={y(-3) + 5} class="strong">After</text>
+        </svg>
+      )
+    })}
+  </div>
+  <figcaption>The arm was told to hold one height the whole way out. These are caliper readings at ten distances, from the first run and the last of five.</figcaption>
+</figure>

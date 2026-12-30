@@ -1,0 +1,32 @@
+---
+// A photo with numbered points and a list beside it. x and y are percentages across and down the photo.
+// mine: true makes the number amber.
+import { Image } from 'astro:assets'
+interface Point { x: number; y: number; text: string; mine?: boolean }
+interface Props { src: ImageMetadata; alt: string; caption?: string; points: Point[] }
+const { src, alt, caption, points } = Astro.props
+---
+
+<figure class="wide labelled">
+  <div class="both">
+    <div class="photo">
+      <Image src={src} alt={alt} widths={[500, 800, 1200]} sizes="(min-width: 900px) 640px, 100vw" quality={82} />
+      {points.map(({ x, y, mine }, i) => <span class:list={['dot', { mine }]} style={`left:${x}%;top:${y}%`} aria-hidden="true">{i + 1}</span>)}
+    </div>
+    <ol>
+      {points.map(({ text, mine }, i) => <li><span class:list={['dot', { mine }]} aria-hidden="true">{i + 1}</span><span>{text}</span></li>)}
+    </ol>
+  </div>
+  {caption && <figcaption>{points.some((p) => p.mine) && <span class="key"></span>}{caption}</figcaption>}
+</figure>
+
+<style>
+  .both { display: grid; gap: 26px 36px; grid-template-columns: minmax(0, 1fr); }
+  .photo { position: relative; }
+  ol { list-style: none; margin: 0; padding: 0; font-size: 17px; line-height: 1.45; }
+  li { display: grid; grid-template-columns: 30px 1fr; gap: 12px; margin: 0 0 14px; }
+  .dot { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 2px solid var(--ink); font: 600 16px/1 var(--head); }
+  .dot.mine { background: var(--mine); }
+  .photo .dot { position: absolute; translate: -50% -50%; }
+  @media (min-width: 900px) { .both { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); align-items: center; } }
+</style>

@@ -1,0 +1,61 @@
+---
+title: An umbrella that warms your hand
+summary: A heated, rechargeable umbrella handle with three heat levels, a small screen and USB-C charging.
+where: UBC, second-year design course (IGEN 230)
+when: January to April 2024
+order: 7
+cover: ./banner.jpg
+coverAlt: A black umbrella handle with two glowing blue buttons, held in one hand
+---
+import Photo from '../../../components/Photo.astro'
+import held from './full-umbrella-held-buttons-lit.jpg'
+import usb from './usb-c-end-cap.jpg'
+import screen from './display-working-battery-and-heat-level.jpg'
+import thermal from './thermal.png'
+import temperature from './temperature.png'
+
+Gloves are annoying to use with an umbrella, and your hand is the part that gets cold. So we put heating films, a battery, two buttons and a screen inside the handle.
+
+There were five of us. I did the electronics and the battery, the button bracket, and part of the handle design and the code.
+
+<div class="row wide">
+  <Photo src={held} alt="The whole umbrella held up, with two blue buttons lit on the handle" caption="The finished umbrella." />
+  <Photo src={usb} alt="The bottom of the handle, with a USB-C port" caption="It charges over USB-C." />
+  <Photo src={screen} alt="A small screen that says Battery 99 percent, Heat Level 2" caption="The screen shows the battery and the heat level." />
+</div>
+
+## From 20 watts to 4
+
+I assumed we needed about 20 W, so my first plan was four lithium-ion cells in series, with a separate board to manage them. Then I looked at how much hand warmers actually use, and it's about 4. Two cells in parallel and an ESP32-S3 board with a charger built in were enough. It also meant that we weren't putting a 16.8 V battery in something that's made to be rained on.
+
+The heat is controlled by duty cycle: 35, 60 or 80%, after 8 seconds fully on to warm up.
+
+## Choosing the temperature
+
+<Photo src={temperature} alt="Graph of handle temperature over 60 seconds. High reaches about 78 degrees, medium 62 and low 52." caption="The hottest spot on the handle, measured with nobody holding it." />
+
+At the start of the project we wrote down 45 °C as the limit, and the graph clearly goes past it. That number was for the hottest spot on an empty handle, and at that setting it wasn't warm enough. The heat comes from four small patches, the plastic between them is cooler, and a hand spreads the heat and carries it away.
+
+So we set the levels by testing them on people. On medium, the empty handle reached 60 °C at its hottest spot, and some people holding it still wanted more. Above 80 °C it was uncomfortable. We aimed for 75 °C at the hottest spot on high (it got to 78 in this test), with a warning after ten minutes.
+
+<Photo src={thermal} side alt="Thermal camera image with four bright patches" caption="Through a thermal camera. Each bright patch is one heating film." />
+
+Looking back at this in fifth year, there are two things I would add. The first is why plastic at 75 °C is nothing like metal at 75 °C. What you feel at first touch depends on thermal effusivity, $$e = \sqrt{k \rho c_p}$$. For PETG that comes out to about 550 in SI units, and for aluminum to about 20,000. The two surfaces meet at an average of their temperatures, weighted by effusivity:
+
+$$
+T_\text{contact} = \frac{e_\text{hand} T_\text{hand} + e_\text{handle} T_\text{handle}}{e_\text{hand} + e_\text{handle}}
+$$
+
+A 33 °C hand on 75 °C plastic meets it at around 45 to 50 °C. On aluminum it would be above 70.
+
+The second is that this only covers the first moment. After a few minutes, what matters is how much heat the films push through the plastic and into your skin. So I would set the limit at the skin, and control it with a temperature sensor and not only a timer.
+
+## How it did
+
+| | Result | Our target |
+| --- | --- | --- |
+| Weight | 640 g | 1 kg |
+| Battery on low | 80 minutes or more, estimated | 54 minutes |
+| Handle width | 44 mm | 45 mm |
+
+The battery time is extrapolated from ten minutes on low, which used 12% of the charge. The width came from handing ten people objects of different sizes, because smaller hands got uncomfortable above 45 mm.

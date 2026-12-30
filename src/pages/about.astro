@@ -1,31 +1,52 @@
 ---
-import Breadcrumbs from '@/components/Breadcrumbs.astro'
-import Link from '@/components/Link.astro'
-import PageHead from '@/components/PageHead.astro'
-import ProjectCard from '@/components/ProjectCard.astro'
-import Layout from '@/layouts/Layout.astro'
-import { getAllProjects } from '@/lib/data-utils'
-import { Content } from './about-content.md'
-
-const projects = await getAllProjects()
+import Page from '../layouts/Page.astro'
+import { allProjects } from '../projects'
+const jobs = [
+  ['University of British Columbia', 'Robotics Lab Development Co-op', 'Sep 2026 to now', 'ubc-robot-arm', 'I develop and run the labs for a robotics course with four robot arms and 12 student teams, in Python and ROS 2.'],
+  ['TRIUMF', 'HAICU Student Research Assistant (Particle Physics)', 'Sep to Dec 2025', 'copper-dryer', 'I designed and built a copper sheet dryer, milled jigs and parts for water-cooled magnets, wrote controls for a high-voltage supply (tested against a simulated one), and tested high-current cables and temperature sensors.'],
+  ['UBC Thunderbots', 'Electrical team', 'Sep 2025 to now', 'thunderbots-voltage', 'Soccer robots for RoboCup. I work on the power board: isolated high-voltage sensing, the microcontroller and its flashing circuit.'],
+  ['UBC Agrobot', 'Electrical team', 'Sep 2024 to Sep 2025', 'can-motor-board', 'A farm robot. I designed an STM32 motor controller that runs on a CAN bus.'],
+]
+const published = (await allProjects()).map((project) => project.id)
 ---
 
-<Layout class="max-w-3xl">
-  <PageHead slot="head" title="About" />
-  <Breadcrumbs items={[{ label: 'About', icon: 'lucide:info' }]} />
+<Page title="About" description="Noah Mould studies Integrated Engineering (Mechatronics) at the University of British Columbia. Expected graduation April 2028.">
+  <h1>About</h1>
+  <div class="prose">
+    <p>I'm an Integrated Engineering student at UBC with a focus on mechatronics, and I expect to graduate in April 2028. On most projects I end up on the electrical side, and doing a lot of the debugging.</p>
+    <p>Whenever I'm asked why I went into engineering, I think back to being a kid queuing in the Whistler gondola line, staring up at all the mechanisms. The cars detach from the cable, slide along a track, have their doors open and close, then reattach, all powered by one motor.</p>
+    <p>The best way to reach me is by email: <a href="mailto:nmould@student.ubc.ca">nmould@student.ubc.ca</a>. I live in Vancouver.</p>
 
-  <section>
-    <div class="min-w-full">
-      <div class="prose">
-        <Content />
-      </div>
+    <h2>Jobs and design teams</h2>
+    {jobs.map(([place, role, when, project, what]) => (
+      <section>
+        <h3>{place}</h3>
+        <p class="role">{role}, {when}</p>
+        <p>{what} {published.includes(project) && <a href={`/projects/${project}/`}>See the project</a>}</p>
+      </section>
+    ))}
 
-      <!--
-      <h2 class="mb-4 text-2xl font-medium">Example Projects Listing</h2>
-      <div class="flex flex-col gap-4">
-        {projects.map((project) => <ProjectCard project={project} />)}
-      </div>
-      -->
-    </div>
-  </section>
-</Layout>
+    <h2>Education</h2>
+    <h3>University of British Columbia</h3>
+    <p class="role">Bachelor of Applied Science, Integrated Engineering (Mechatronics), expected April 2028</p>
+    <p>Trek Excellence Scholarship, top 5% of the faculty. I spent spring 2026 on exchange at the National University of Singapore, mostly because I wanted practical courses in machine learning, neural networks and autonomous robotics.</p>
+
+    <h2>Tools I use</h2>
+    <table>
+      <tbody>
+        <tr><th>Electronics</th><td>Altium schematics and PCB layout, op-amps, ADCs, isolation, power supplies, SMT soldering and rework</td></tr>
+        <tr><th>Embedded</th><td>C/C++, Python, ESP32, Arduino, Raspberry Pi, SPI, I2C</td></tr>
+        <tr><th>Test</th><td>Oscilloscopes, multimeters, bench and high-current supplies, NI LabVIEW</td></tr>
+        <tr><th>Mechanical</th><td>SolidWorks, Fusion 360, 3D printing, milling, drilling and tapping</td></tr>
+        <tr><th>Robotics</th><td>ROS 2, Nav2, OpenCV, Docker, MATLAB/Simulink</td></tr>
+      </tbody>
+    </table>
+  </div>
+</Page>
+
+<style>
+  h1 { font-size: clamp(34px, 5.4vw, 54px); margin: 14px 0 22px; }
+  .role { color: var(--soft); margin-bottom: 0.4em; }
+  h3 { margin-bottom: 0; }
+  th { width: 130px; }
+</style>

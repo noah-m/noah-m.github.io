@@ -1,0 +1,40 @@
+---
+// Drawing for the dryer page: two people and the machine, one job each. Side by side, or stacked on phones.
+const jobs = [['Tin', 'dip in solder'], ['Scrub', 'wash off the flux'], ['Dry', 'before it corrodes']]
+const n = 12, R = 16
+// Outline of a gear with n teeth and pitch radius R. A tooth points along the angle "at".
+const gear = (cy: number, at: number) => {
+  const p = (a: number, d: number) => `${(Math.cos(a) * d).toFixed(1)} ${(cy + Math.sin(a) * d).toFixed(1)}`
+  const t = (2 * Math.PI) / n
+  return 'M' + Array.from({ length: n }, (_, i) => { const a = i * t + at; return [p(a - t * 0.3, R - 3.2), p(a - t * 0.14, R + 2.4), p(a + t * 0.14, R + 2.4), p(a + t * 0.3, R - 3.2)].join('L') }).join('L') + 'Z'
+}
+// A tooth of the upper gear points down into a gap of the lower one, so they mesh
+const gears = [gear(-R, Math.PI / 2), gear(R, -Math.PI / 2 + Math.PI / n)]
+const layouts = [
+  { name: 'big', box: '-1 -1 1002 100', at: (i: number) => `translate(${i * 364} 0)`, wire: 'M272 49h86m-9 -7l9 7l-9 7' },
+  { name: 'small', box: '-1 -1 274 376', at: (i: number) => `translate(0 ${i * 138})`, wire: 'M136 98v34m-7 -9l7 9l7 -9' },
+]
+---
+
+<figure class="wide">
+  <div class="drawing">
+    {layouts.map(({ name, box, at, wire }) => (
+      <svg class={name} viewBox={box} role={name === 'big' ? 'img' : undefined} aria-hidden={name === 'small' ? 'true' : undefined} aria-label={name === 'big' ? 'One person tins, one person scrubs, and the machine dries.' : undefined}>
+        {jobs.map(([job, why], i) => (
+          <g transform={at(i)}>
+            <rect class="box" width="272" height="98" />
+            {i < 2 ? (
+              <g transform="translate(48 28)" fill="none" stroke="var(--ink)" stroke-width="1.6"><circle cy="6" r="8" /><path d="M-15 44q0-24 15-24t15 24z" /></g>
+            ) : (
+              <g transform="translate(48 49)" fill="#fff" stroke="var(--ink)" stroke-width="1.6" stroke-linejoin="round">{gears.map((d) => <path d={d} />)}<circle cy={-R} r="4" /><circle cy={R} r="4" /></g>
+            )}
+            <text x="88" y="44" class="strong">{job}</text>
+            <text x="88" y="66">{why}</text>
+            {i < 2 && <path class="wire" d={wire} />}
+          </g>
+        ))}
+      </svg>
+    ))}
+  </div>
+  <figcaption>Drying used to take a third person. Now whoever scrubs a sheet feeds it straight into the machine.</figcaption>
+</figure>

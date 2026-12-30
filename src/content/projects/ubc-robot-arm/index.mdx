@@ -1,0 +1,48 @@
+---
+title: Robot arm labs for 40 students
+summary: I develop and run the hands-on labs for a robotics course at UBC. One arm was off by 47 mm, and I got that down to 7.
+where: University of British Columbia (co-op)
+when: September 2026 to now
+order: 3
+draft: true
+cover: ./qarm.png
+coverAlt: A black tabletop robot arm with a gripper and a depth camera, with its base, shoulder, elbow, wrist and camera labelled
+coverFit: contain
+---
+import Photo from '../../../components/Photo.astro'
+import SagChart from '../../../components/SagChart.astro'
+import arm from './qarm.png'
+
+<Photo src={arm} side alt="A black tabletop robot arm with a gripper and a depth camera" caption="One of the arms, a QArm. Photo: Quanser." />
+
+The course has four tabletop robot arms and 12 student teams. The labs go from following a path, to inverse kinematics and planning around obstacles, to pick and place with a depth camera in ROS 2.
+
+## The arm that hit the table
+
+In the first lab, students use a robot arm to move objects such as plastic ducks around the table. Unfortunately the arm sags. Close to its base it would actually be too high, so when students moved it down toward the table it would trigger a watchdog that faults the arm and stops their program. Further from the base it was the opposite, and it would collide with the table without triggering the watchdog at all.
+
+The watchdog works from where the arm thinks it is, so the solution was to calibrate the arm. I measured how far the gripper actually was from the table at ten different distances.
+
+<SagChart />
+
+The sag is close to linear in reach, so the correction is a linear fit, $$\Delta z = a + b r$$, where $$r$$ is the distance from the base. About half of the error shows up in the arm's own joint encoders. The rest they can't see, which is why I needed the calipers. After five runs the arm stayed within about 7 mm of where it should be, and I stopped there. I had only measured one of the four arms, and by then the differences between them probably mattered more than another round.
+
+## The camera that failed at random
+
+A later lab uses an Intel RealSense depth camera. Its USB traffic goes from Windows through usbipd into WSL 2, then into a Docker container, and finally to the ROS 2 nodes. Some days that worked, and some days the frames came out corrupted until someone rebooted the laptop.
+
+I was close to replacing the whole stack. Instead I had every run recorded: which code ran, every message, and the state each second. Comparing the recordings pointed to two separate causes with the same symptom, which is probably why it looked random.
+
+The first is bandwidth. ROS 2 nodes from earlier runs had been suspended but never shut down, and were still holding on to the camera. There is only so much data that usbipd can carry, and I could corrupt the frames on demand by raising the resolution.
+
+The second is power. To save battery, Windows was suspending the USB ports, and I could cause the same corruption on demand that way. My best explanation is that the camera couldn't draw enough current. A script now turns USB suspend off on the lab laptops.
+
+After that, two recorded runs completed 10 of 10 pick and drop cycles, the second one without a reboot, and I kept the existing design. Students will use that lab for the first time next term.
+
+## Four laptops, 40 students
+
+About 40 students share four laptops, and the arm's software assumes one user on one computer. I set up one Python environment for every account and one read-only copy of the course code, with a PowerShell script that installs, checks and repairs all of it. My first attempt at the folder permissions locked students out of Python entirely. I had backups, so I restored them, tested a corrected version on one laptop, and rolled it out to all four the same day. Now everything gets tested from a plain student account first.
+
+## Stopping before something breaks
+
+There is a layer of code between what a student writes and what the arm does. I added the height correction, moves that lift clear of obstacles, and checks that refuse an unsafe pose. They also say why, so students can fix it themselves.

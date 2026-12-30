@@ -1,0 +1,31 @@
+---
+// Drawing for the line follower: telling a corner from a crossing.
+const dots = [-44, -22, 0, 22, 44]
+const scenes = [
+  { x: 40, head: 'Corner', start: 74, first: [1, 1, 1, 0, 0].map(Boolean), then: [0, 0, 0, 0, 0].map(Boolean), line: 'M0 150V74H-86', says: 'Nothing on the right. Back up and turn left.' },
+  { x: 540, head: 'Crossing at an angle', start: 87, first: [1, 0, 1, 0, 0].map(Boolean), then: [0, 0, 1, 0, 1].map(Boolean), line: 'M0 150V-30M-86 92L86 48', says: 'The right side sees it too. Keep going.' },
+]
+---
+
+<figure class="wide">
+  <div class="drawing">
+    <svg viewBox="0 0 1000 330" style="min-width:680px" role="img" aria-labelledby="jn-t">
+      <title id="jn-t">At a corner and at a crossing the left sensor sees black first. After creeping forward, a corner shows nothing on the right, and a crossing shows black on the right.</title>
+      {scenes.map(({ x, head, start, first, then, line, says }) => (
+        <g transform={`translate(${x} 0)`}>
+          <text x="0" y="26" class="strong" style="font-size:17px">{head}</text>
+          {[{ on: first, y: start, note: 'Left sensor trips' }, { on: then, y: start === 74 ? 34 : 53, note: 'Creep forward and look' }].map(({ on, y, note }, i) => (
+            <g transform={`translate(${100 + i * 220} 90)`}>
+              <path d={line} fill="none" stroke="var(--ink)" stroke-width="20" />
+              <rect x="-58" y={y - 14} width="116" height="28" class="box mine" />
+              {dots.map((d, k) => <circle cx={d} cy={y} r="7" fill={on[k] ? 'var(--ink)' : '#fff'} stroke="var(--ink)" stroke-width="1.6" />)}
+              <text x="0" y="182" text-anchor="middle">{note}</text>
+            </g>
+          ))}
+          <text x="210" y="308" text-anchor="middle" class="strong">{says}</text>
+        </g>
+      ))}
+    </svg>
+  </div>
+  <figcaption>The amber bar is the row of five sensors. A black dot sees the line.</figcaption>
+</figure>

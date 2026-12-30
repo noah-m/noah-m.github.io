@@ -1,0 +1,83 @@
+---
+title: Measuring 200 V across an isolation barrier
+summary: Galvanically isolated voltage feedback for the kicker on a soccer robot. The second version cut the parts from $40 to $10.
+where: UBC Thunderbots, electrical team
+when: September 2025 to now
+order: 1
+cover: ./v5-board.png
+coverAlt: Render of a green circuit board corner, with a microcontroller on the left, a large isolator in the middle and the high-voltage resistors on the right
+---
+import Photo from '../../../components/Photo.astro'
+import VoltageChain from '../../../components/VoltageChain.astro'
+import SpiFrames from '../../../components/SpiFrames.astro'
+import board from './v5-board.png'
+import evaluation from './evaluation-board.png'
+import schematic from './schematic.png'
+import flashing from './flashing.png'
+
+Thunderbots designs soccer playing robots that compete in RoboCup. The robots kick the ball by dumping a pair of capacitors, charged to about 200 V, into a solenoid. When our power board was redesigned to isolate the high voltage side from the low voltage side, it improved safety but eliminated the ability to see the capacitor voltage. The robot couldn't tell whether its capacitors were charged, slowly leaking, or safely empty. My first task was to get that back.
+
+I did both versions of the circuit, from research and the Altium schematic to the C++ firmware and bring-up. On the new power board I also did the microcontroller, the flashing circuit and their layout.
+
+## Version 1: an isolated amplifier
+
+I started with the ISO224, an isolated amplifier, and planned to read it with the ESP32's own ADC. I was trying to grind out the schematic when I realized that my "simple" plan was getting more complicated. Both of the ISO224's outputs are centred around 2.5 V, and I had measured the ESP32's ADC to be accurate only up to about 1.5 V. Making the input smaller doesn't help, because that only brings both outputs closer to 2.5 V. I could have brought them down with more analog parts, but I ended up adding an ADS7945, a differential ADC that takes both outputs directly.
+
+Then the first board kept hitting its watchdog and resetting. I went back to a program that only printed "alive" and enabled one pin at a time until it broke. The data line was on GPIO16, which this ESP32 module uses for its own flash memory. On GPIO5, believable voltages started coming through. I checked it against an oscilloscope up to 240 V on the board's own charger, and it went onto our power boards.
+
+## Version 2: digitize it on the high-voltage side
+
+If the ADC sits on the high-voltage side, only SPI has to cross the barrier, and digital isolators are cheap. That brought the parts from about $40 down to about $10. It was one of three designs we compared on an evaluation board, and it's the one going onto the next power board.
+
+<VoltageChain />
+
+Splitting the top of the divider into three resistors leaves about 67 V across each one, so ordinary 200 V parts have plenty of margin. With 12 bits and a 4.096 V reference, one count is exactly 1 mV at the ADC, so turning a reading $$N$$ back into the capacitor voltage is simple, and full scale is 250 V:
+
+$$
+V_\text{cap} = N \cdot 1\,\text{mV} \cdot \frac{610\,\text{k}\Omega}{10\,\text{k}\Omega} = N \cdot 61\,\text{mV}
+$$
+
+<Photo src={schematic} wide zoom alt="Schematic with a resistor divider and an MCP33141 ADC on the left, and an ISO6731 digital isolator across the barrier on the right" caption="The divider, ADC and isolator, as drawn for version 5 of the power board." />
+
+## Failing safely
+
+The worst thing this circuit could do is report 0 V while the capacitors are charged. So I chose the version of the isolator whose outputs go high when the other side loses power. If the supply on the high-voltage side dies, the reading is all ones, never zero.
+
+Every reading also comes with a free check. The ADC lets go of the data line after its 12 bits, and a pull-up resistor finishes the 16-bit frame, so a good one always ends in 1111.
+
+<SpiFrames />
+
+It can't catch everything. A break in the divider itself would still read 0 V. The board has LEDs that light up when there is significant voltage, and we still probe it with a multimeter before touching anything.
+
+## Every reading came back as 0xFFFF
+
+With the isolated supply off, that's the correct answer, because the isolator defaults high. With the supply on, it was still all my circuit would say.
+
+The 5 V, 1.8 V and 4.096 V supplies were right at the ADC's own legs. The clock and convert signals were clean on the oscilloscope, with 16 clocks for every conversion. The firmware matched the timing in the datasheet, and the pull-up measured 47 kΩ. The only thing left was the ADC, which had also been the only chip soldered by hand. With a new one it worked, with no other change to the circuit or the code.
+
+I swept it from 0 to 30 V, as far as our programmable supply goes, and it was never off by more than one LSB (0.061 V). Going higher means borrowing the flyback charger from an old power board, and I didn't want to risk that on a board that also carried two other circuits. From the tolerances of the resistors and the reference, I expect it to be within about half a volt at 200 V, which is the next thing to measure.
+
+<Photo src={evaluation} wide alt="Render of a blue circuit board with an ESP32 in the middle, a Texas Instruments isolator at the top and white connectors" caption="The evaluation board. My circuit runs along the top left, from the orange divider resistors to the isolator (U103). The two designs we compared it with are along the bottom." />
+
+## Loading code without switches
+
+On the old power board, two slide switches had to be set correctly before a laptop or the robot's Raspberry Pi could load any code. For version 5 I moved the board to the ESP32-S3 and redesigned the flashing circuit, so that both can stay plugged in.
+
+<Photo src={flashing} wide zoom alt="Schematic with two pairs of cross-coupled transistors for reset and boot, series resistors, and an AND gate that merges two serial lines" caption="Two sources, one ESP32. The buttons are there as a backup." />
+
+To load code, an ESP32 has to start in bootloader mode. It does that if its boot pin is low at the moment its reset pin goes from low back to high. The adapter controls both pins with its DTR and RTS lines. They can't be wired straight across, because most programs pull both lines low just to say that they're connected, so opening a serial monitor would hold reset low and the chip would never start. Espressif's standard circuit fixes that with two cross-coupled transistors, which only do something when the two lines are different:
+
+| DTR | RTS | Reset | Boot |
+| --- | --- | --- | --- |
+| High | High | High | High |
+| Low | Low | High | High |
+| High | Low | **Low** | High |
+| Low | High | High | **Low** |
+
+The catch is that it can never hold reset and boot low at the same time. The capacitor on reset makes up for that. When the adapter swaps from one to the other, reset takes about 14 ms to go high again, and by then boot is already low.
+
+I kept that circuit and made it work for two computers at once. Each side has its own pair of transistors. They can only pull the lines low, so the two sides can't fight each other. The ESP32's transmit line fans out to both. The two receive lines meet at an AND gate. I expected to need an OR, until I worked through the fact that a UART line idles high.
+
+The laptop's half works on the evaluation board. The Raspberry Pi's half gets its first test when version 5 is built.
+
+<Photo src={board} wide alt="Render of a green circuit board corner, with four transistors and two buttons at the top left, the ESP32 below them, and the voltage circuit at the bottom right" caption="My part of power board version 5, still being designed: the flashing circuit at the top, the ESP32-S3 on the left, and the voltage circuit on the right. The dark strip under the isolator (U903) is the barrier, where no copper crosses." />

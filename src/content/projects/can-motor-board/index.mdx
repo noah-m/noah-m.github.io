@@ -1,0 +1,46 @@
+---
+title: CAN bus motor controller
+summary: One small STM32 board for each wheel of a farm robot, all sharing a two-wire CAN bus.
+where: UBC Agrobot, electrical team
+when: 2024 to August 2025
+order: 6
+cover: ./PCB.png
+coverAlt: Render of a green circuit board with blue screw terminals along two edges
+coverFit: contain
+---
+import Photo from '../../../components/Photo.astro'
+import render from './PCB.png'
+import layout from './layout.png'
+import schematic from './schematic.png'
+
+Agrobot builds a robot that drives through crop rows, checks on plants and kills weeds. I got into PCB design because I regretted not knowing how to do it for an earlier project. When the chance came to make a motor controller for this team I forced myself to learn by doing. I did the schematic and layout of this board.
+
+## Fewer wires
+
+Running separate wires from one central controller to every motor gets messy quickly. The automotive industry solved this a long time ago with CAN, a two-wire differential bus that everything shares. With one of these boards at each wheel, each wheel only needs power and the bus.
+
+<Photo src={render} wide alt="3D render of the board" caption="The first version, in Altium. It's designed to work with a Pololu G2 motor driver." />
+
+Each board has an STM32F103 with a built-in CAN controller, a CAN transceiver, and a buck converter that makes 3.3 V from the 24 V that drives the motors. There are two pairs of CAN terminals so that the bus can pass through one board to the next. Every board has a 120 Ω termination resistor, even though a bus only needs one at each end. That way they can all be ordered as one design, and the resistor comes off the boards in the middle.
+
+<div class="row wide">
+  <Photo src={layout} zoom alt="Copper layout of the board" caption="Layout." />
+  <Photo src={schematic} zoom alt="Schematic in four blocks: transceiver, microcontroller, power and terminals" caption="Schematic." />
+</div>
+
+## Choosing the converter
+
+As popular as it is, the LM2596 has become a bit dated. I went with the more modern MP2338, a synchronous buck converter which is far more efficient, has around triple the switching frequency, and requires a much smaller footprint for both the IC itself and the inductors and capacitors around it.
+
+It's also quite common. When my dad's 15 V razor died on a trip to Rwanda, I was able to buy an MP2338 module in a supermarket, so I ran the razor off that and some 9 V batteries, with copper wire and tape.
+
+## What I'd change
+
+The order for this version fell through, and then I moved to Thunderbots. If I went back to it, I would change a few things first:
+
+- The board was meant to sit on top of the motor driver like a hat, but its shape doesn't line up with the driver yet.
+- The TVS diode on the 24 V input can clamp as high as 42 V, and the MP2338 is only rated for 30 V. I'd choose a converter with a higher input rating.
+- The CAN lines need a common-mode choke and TVS diodes, and the microcontroller's analog supply needs more filtering.
+- The connectors should be smaller, and in places that line up with the driver.
+
+The next board I worked on, [the voltage circuit for Thunderbots](/projects/thunderbots-voltage/), did get built and tested.

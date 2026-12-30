@@ -1,0 +1,62 @@
+:root {
+  color-scheme: light;
+  --paper: #ffffff;
+  --ink: #15181b;
+  --soft: #565d64;
+  --line: #d5d9dd;
+  --panel: #f1f3f4;
+  --mine: #ffb000; /* amber, the accent colour */
+  --head: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif;
+  --body: 'Barlow', system-ui, sans-serif;
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 18px/1.6 var(--body); }
+.wrap { max-width: 1160px; margin-inline: auto; padding-inline: clamp(18px, 4vw, 40px); }
+img, video, svg { display: block; max-width: 100%; height: auto; }
+h1, h2, h3 { font-family: var(--head); font-weight: 600; line-height: 1.12; text-wrap: balance; }
+a { color: inherit; text-decoration: underline; text-decoration-color: var(--mine); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+a:hover { text-decoration-thickness: 4px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 16px; top: 8px; background: var(--paper); padding: 8px 12px; z-index: 2; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }
+
+/* Text inside a project or the About page */
+.prose > * { max-width: 660px; }
+.prose > .wide { max-width: none; }
+.prose p { margin: 0 0 1.1em; }
+.prose h2 { font-size: 30px; margin: 2em 0 0.55em; }
+.prose h3 { font-size: 22px; margin: 1.6em 0 0.4em; }
+.prose ul, .prose ol { padding-left: 1.2em; margin: 0 0 1.2em; }
+.prose li { margin-bottom: 0.45em; }
+.prose li::marker { color: var(--soft); }
+.prose table { border-collapse: collapse; width: 100%; margin: 0 0 1.4em; font-size: 17px; }
+.prose th, .prose td { text-align: left; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.prose th { font-weight: 600; }
+.prose .katex-display { margin: 0 0 1.1em; padding: 4px 0; overflow-x: auto; overflow-y: hidden; }
+.prose .katex-display > .katex { text-align: center; font-size: 1.15em; }
+
+figure { margin: 0; }
+figcaption { font-size: 15.5px; line-height: 1.45; color: var(--soft); padding-top: 9px; max-width: 660px; }
+.prose > figure, .prose > .row { margin: 2em 0; }
+.prose figure img { width: 100%; background: var(--panel); }
+.row { display: grid; gap: 24px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: start; }
+
+/* Drawings share one style: black lines, amber for what to look at */
+.drawing { background: var(--panel); padding: clamp(14px, 3vw, 30px); overflow-x: auto; }
+.drawing svg { width: 100%; font-family: var(--body); font-size: 15px; }
+.drawing .box { fill: #fff; stroke: var(--ink); stroke-width: 1.6; }
+.drawing .box.mine { fill: var(--mine); }
+.drawing .wire { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.drawing .soft { fill: var(--soft); }
+.drawing .strong { font-weight: 600; }
+/* Some drawings have a second version for phones */
+.drawing svg.small { display: none; }
+@media (max-width: 720px) { .drawing svg.big { display: none; } .drawing svg.small { display: block; } }
+.key { display: inline-block; width: 0.95em; height: 0.95em; background: var(--mine); border: 1.5px solid var(--ink); vertical-align: -0.12em; margin-right: 0.35em; }
+
+@media (min-width: 1100px) {
+  .prose > figure.side { float: right; clear: right; width: 350px; margin: 0.4em 0 1.6em 40px; }
+  .prose > h2 { clear: none; }
+}

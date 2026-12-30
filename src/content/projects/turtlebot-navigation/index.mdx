@@ -1,0 +1,63 @@
+---
+title: A TurtleBot that plans its own path
+summary: We replaced the path planner and controller in ROS 2's navigation stack with our own C++ plugins.
+where: National University of Singapore (exchange)
+when: February to March 2026
+order: 5
+cover: ./banner.png
+coverAlt: Two views of the same run. On the left, the robot's map with its planned path. On the right, the TurtleBot driving between obstacles.
+---
+import YouTube from '../../../components/YouTube.astro'
+import Photo from '../../../components/Photo.astro'
+import banner from './banner.png'
+import grid from './path-grid.png'
+import pruned from './path-pruned.png'
+import areas from './tuning-areas.png'
+import dashboard from './dashboard.png'
+
+<YouTube id="SYOMpuAP53I" poster={banner} label="TurtleBot driving the obstacle course" caption="The robot's map and planned path beside the real run." />
+
+ROS 2 comes with a navigation stack called Nav2 that can already do all of this. The assignment was to take out its planner and its controller and put in our own.
+
+There were three of us. I wrote my own implementation of regulated pure pursuit, and an A* planner with line-of-sight pruning.
+
+## Following the path
+
+The controller uses pure pursuit: it picks a lookahead point on the path and drives along an arc toward it, over and over. If that point is a distance $$d$$ away and $$y'$$ to the side, the curvature of the arc and the angular velocity are
+
+$$
+\kappa = \frac{2y'}{d^2}, \qquad \omega = v \kappa
+$$
+
+By itself that cuts corners and runs into things, so most of the work was in the heuristics around it. The robot slows down based on the curvature and its distance to obstacles, and turns on the spot if the lookahead point is behind it. It also looks further ahead at higher speeds, but never closer than a set minimum:
+
+$$
+L = \max(k v,\ L_\text{min})
+$$
+
+The minimum matters because $$d$$ is squared. With a very short lookahead, a tiny error to the side becomes a sharp turn, and the robot starts to weave.
+
+The goal needed its own rule. The robot would arrive, turn to face the right way, drift slightly out of the goal tolerance, and then decide that it hadn't arrived. We added hysteresis by doubling the tolerance once the robot was inside, and that stopped it.
+
+## Pruning the path
+
+A* searches a grid, so it can only move in eight directions and its paths come out like staircases. My pruning step starts from one point, checks the line of sight to the far end of the path, and works backwards until it finds a point with nothing in the way. Everything in between gets removed, and it repeats from there. The result behaved almost the same as Theta*, a planner that is made to avoid the staircase, and it's simpler to compute.
+
+<div class="row wide">
+  <Photo src={grid} alt="Map with a path that goes down in a straight line and then bends sharply" caption="A* by itself." />
+  <Photo src={pruned} alt="The same map with a more direct path" caption="After line-of-sight pruning." />
+</div>
+
+At first the shortcuts hugged the ends of walls and the robot cut corners. So a shortcut has a much stricter limit than the planner: A* can cross costmap cells up to a cost of 200, but a shortcut has to stay below 40. The order matters too. Smoothing the path right after pruning made it overshoot into obstacles, because there were so few points left, so I put evenly spaced points back in first.
+
+## Tuning it on the real course
+
+<Photo src={areas} side alt="Map of the course with three numbered places marked" caption="The three places we tuned in: 1 is open floor, 2 is a gap, 3 is the tightest turn." />
+
+There are a lot of parameters, and they affect each other. So we gave each one its own part of the course. On open floor we raised the lookahead distance until the robot stopped weaving. In a gap we set how much it slows down near obstacles. In the tightest turn we set how much it slows down for curvature. We recorded the runs and played them back in Foxglove to see what each change did.
+
+<Photo src={dashboard} wide zoom alt="Foxglove screen with the robot's map, planned path and lookahead point on the left, and four plots on the right" caption="Playing back a run in Foxglove. The plots are lookahead distance, linear velocity, curvature and angular velocity." />
+
+The real course also had problems the simulator never did. The rear caster got stuck in the grooves of the floor, so the odometry said the robot was still moving and its map drifted until a corridor looked blocked. And with every team on one Wi-Fi network, commands sometimes arrived late and the robot just stopped, which you can see in the video.
+
+<p><a href="/files/turtlebot-report.pdf">Read the full report (PDF, 19 pages)</a></p>

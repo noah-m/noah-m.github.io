@@ -1,0 +1,35 @@
+---
+// Shows a still picture and loads YouTube only when it's clicked.
+import { getImage } from 'astro:assets'
+const { id, poster, caption, label } = Astro.props
+const still = await getImage({ src: poster, width: 1280, format: 'webp' })
+---
+
+<figure class="wide">
+  <a class="yt" data-id={id} href={`https://www.youtube.com/watch?v=${id}`} aria-label={`Play video: ${label}`}>
+    <img src={still.src} alt="" width={still.attributes.width} height={still.attributes.height} />
+    <span>Play video</span>
+  </a>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style is:global>
+  .yt { position: relative; display: block; aspect-ratio: 16 / 9; background: #000; overflow: hidden; }
+  .yt img { width: 100%; height: 100%; object-fit: cover; }
+  .yt span { position: absolute; left: 20px; bottom: 20px; background: var(--mine); color: var(--ink); font-weight: 600; padding: 10px 18px; }
+  .yt iframe { width: 100%; height: 100%; border: 0; }
+</style>
+<script>
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('.yt'))
+    link.addEventListener('click', (event) => {
+      event.preventDefault()
+      const player = document.createElement('iframe')
+      player.src = `https://www.youtube-nocookie.com/embed/${link.dataset.id}?autoplay=1`
+      player.allow = 'autoplay; fullscreen; picture-in-picture'
+      player.title = link.getAttribute('aria-label') ?? 'Video'
+      const box = document.createElement('div')
+      box.className = 'yt'
+      box.append(player)
+      link.replaceWith(box)
+    })
+</script>

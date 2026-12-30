@@ -1,101 +1,46 @@
 ---
-import BlogCard from '@/components/BlogCard.astro'
-import Link from '@/components/Link.astro'
-import PageHead from '@/components/PageHead.astro'
-import { buttonVariants } from '@/components/ui/button'
-import { SITE, SOCIAL_LINKS, ICON_MAP } from '@/consts'
-import Layout from '@/layouts/Layout.astro'
-import { getRecentPosts } from '@/lib/data-utils'
-import { Icon } from 'astro-icon/components'
-import type { SocialLink } from '@/types'
-
-const blog = await getRecentPosts(SITE.featuredPostCount)
+import { Image } from 'astro:assets'
+import Page from '../layouts/Page.astro'
+import { allProjects } from '../projects'
+const projects = await allProjects()
 ---
 
-<Layout class="max-w-3xl">
-  <PageHead slot="head" title="Home" />
-  
-  <!-- Hero Section -->
-  <section class="relative overflow-hidden rounded-xl border" style="min-height: clamp(280px, 40vh, 400px);">
-    <!-- Gradient Background -->
-    <div class="absolute inset-0 bg-gradient-to-br from-primary/5 via-background to-background" aria-hidden="true"></div>
-    
-    <!-- Content -->
-    <div class="relative z-10 p-8 md:p-12">
-      <div class="flex flex-col gap-8">
-        <!-- Main Content -->
-        <div class="flex-1 min-w-0 space-y-6">
-          <!-- Heading -->
-          <div class="space-y-4" style="min-height: clamp(120px, 20vh, 180px);">
-            <h1 class="text-4xl sm:text-5xl md:text-6xl leading-[1.1] font-bold tracking-tight" style="font-variation-settings: 'wght' 700;">
-              Hi, I'm Noah<br class="hidden sm:block" />
-              <span class="text-primary"><!--{SITE.title}-->Let's Explore</span>
-            </h1>
-            <p class="text-muted-foreground mt-4 leading-relaxed text-base md:text-lg max-w-xl" style="min-height: 3rem;">
-              {SITE.description}
-            </p>
+<Page description="Projects by Noah Mould: circuit boards, robots, and machines. Integrated Engineering (Mechatronics), University of British Columbia.">
+  <h1 class="skip">Projects</h1>
+  <ul>
+    {projects.map(({ id, data }, i) => (
+      <li class:list={{ first: i === 0, last: i > 0 && i === projects.length - 1 && projects.length % 2 === 0 }}>
+        <a href={`/projects/${id}/`}>
+          <Image src={data.cover} alt={data.coverAlt} widths={[480, 800, 1200, 1600]} quality={78}
+            sizes={i === 0 ? '(min-width: 1000px) 760px, 100vw' : '(min-width: 700px) 540px, 100vw'}
+            loading={i < 3 ? 'eager' : 'lazy'} class={data.coverFit} />
+          <div>
+            <h2>{data.title}</h2>
+            <p>{data.summary}</p>
+            <p class="meta">{data.where}, {data.when}</p>
           </div>
-          
-          <!-- CTA Buttons -->
-          <div class="flex flex-wrap items-center gap-3 pt-2">
-            <Link href="/blog" class={buttonVariants({ variant: 'default', size: 'lg' })}>
-              See my projects
-              <Icon name="lucide:arrow-right" class="size-4" />
-            </Link>
-            <Link href="/about" class={buttonVariants({ variant: 'outline', size: 'lg' })}>
-              About me
-            </Link>
-          </div>
-          
-          <!-- Social Icons -->
-          <div class="pt-2">
-            <ul class="flex flex-wrap items-center gap-2" role="list">
-              {SOCIAL_LINKS.map(({ href, label }: SocialLink) => (
-                <li>
-                  <Link
-                    href={href}
-                    aria-label={label}
-                    title={label}
-                    class={buttonVariants({ variant: 'outline', size: 'icon' }) + ' backdrop-blur-sm bg-background/80'}
-                    external={href.startsWith('http') || href.startsWith('mailto:')}
-                  >
-                    <Icon
-                      name={
-                        ICON_MAP[label as keyof typeof ICON_MAP] ||
-                        'lucide:message-circle-question'
-                      }
-                      class="size-4"
-                    />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-  <section class="flex flex-col gap-y-4">
-    <h2 class="text-2xl font-medium">Latest posts</h2>
-    <ul class="flex flex-col gap-y-4">
-      {
-        blog.map((post) => (
-          <li>
-            <BlogCard entry={post} />
-          </li>
-        ))
-      }
-    </ul>
-    <div class="flex justify-center">
-      <Link
-        href="/blog"
-        class={buttonVariants({ variant: 'ghost' }) + ' group'}
-      >
-        See all posts <span
-          class="ml-1.5 transition-transform group-hover:translate-x-1"
-          >&rarr;</span
-        >
-      </Link>
-    </div>
-  </section>
-</Layout>
+        </a>
+      </li>
+    ))}
+  </ul>
+</Page>
+
+<style>
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 58px 40px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+  li a { display: block; text-decoration: none; }
+  img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; background: var(--panel); }
+  img.contain { object-fit: contain; mix-blend-mode: multiply; }
+  h2 { font-size: 28px; margin: 16px 0 8px; text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 4px; text-underline-offset: 5px; transition: text-decoration-color 0.15s; }
+  a:hover h2, a:focus-visible h2 { text-decoration-color: var(--mine); }
+  p { margin: 0 0 8px; max-width: 56ch; }
+  .meta { color: var(--soft); font-size: 16px; }
+  @media (min-width: 900px) {
+    .first { grid-column: 1 / -1; }
+    .first a { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr); gap: 36px; align-items: end; }
+    .first h2 { font-size: 42px; margin-top: 0; }
+    /* an odd one out at the end gets the full row, so there's no hole beside it */
+    .last { grid-column: 1 / -1; }
+    .last a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+    .last h2 { margin-top: 0; }
+  }
+</style>

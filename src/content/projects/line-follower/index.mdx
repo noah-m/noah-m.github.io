@@ -1,0 +1,48 @@
+---
+title: A line follower that says what it's doing
+summary: It drives itself along a black line and shows an arrow for whatever it's about to do.
+where: UBC, second-year individual project (IGEN 230)
+when: September to December 2023
+order: 8
+cover: ./robot-isometric.jpg
+coverAlt: A small two-wheeled robot with yellow wheels, rainbow ribbon cable and a square LED display
+---
+import Photo from '../../../components/Photo.astro'
+import Video from '../../../components/Video.astro'
+import Junction from '../../../components/Junction.astro'
+import still from './run-still.jpg'
+import whole from './robot-isometric.jpg'
+import sensors from './sensor-module.jpg'
+import caps from './underside-motor-capacitors.jpg'
+
+<Photo src={whole} wide alt="The line follower on a white background" />
+
+There were four tracks, from wide curves up to right angles packed close together with gaps in the line. Most people got through the first two in days and then ran into unpredictable behaviour that they tried to fix in code. I spent that time on the sensors. It made me one of the last to finish the first track, and it paid off on the fourth. As far as I know, mine was the only one in the class to finish that one.
+
+<Video tall src="/video/line-follower.mp4" poster={still} label="The robot driving the third track" caption="The third track, at double speed." />
+
+## Sensors first
+
+Five photoreflective sensors sit in a resin-printed bracket on their own soldered board. Two screws and one ribbon cable take the whole thing off, and nothing can shake loose.
+
+Each one has its own offset and gain, though. Looking at the same black line, one sensor reads 800 and another reads 492, so no single threshold works for all five. A separate calibration program records the minimum and maximum of each one, and every reading is normalized to between 0 and 100.
+
+<Photo src={sensors} alt="A row of five sensors in a grey bracket above a green circuit board" caption="The sensor board." />
+
+## Corner or crossing?
+
+<Junction />
+
+When an outer sensor sees black, it could be a corner or another line crossing at an angle. The robot creeps forward for a moment to check whether the opposite side trips too. If it doesn't, the robot backs up and turns.
+
+On the hardest track, that only worked if the robot was already straight. So it remembers its last move, and if that was a curve, it backs up and lines itself up before it checks. It also times its turns. If a left turn rotates by about 180 degrees, it has probably swept past a gap in the line, so it turns back half as far.
+
+## An accidental fix
+
+<Photo src={caps} side alt="Underside of the robot, with black capacitors on both motors" caption="The capacitors on the motors." />
+
+The LED matrix is my favourite part of the robot. It shows a different picture for each state the robot is in, which looks good and also told me which part of the code was running.
+
+The first one died. I suspected noise from the motors, so I put capacitors across both of them to protect the next one.
+
+Meanwhile the motors wouldn't turn slowly. At a low duty cycle they just stalled, so I drove them in strong pulses, 20 ms on and 30 ms off, which worked but was jerky and loud. The capacitors happened to smooth those pulses out. I had added them to protect a display, and they made the robot quiet and steady.

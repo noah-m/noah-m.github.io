@@ -1,0 +1,18 @@
+---
+// A video file kept in public/video. poster is the still picture shown before it plays.
+import { getImage } from 'astro:assets'
+const { src, poster, caption, tall = false, sound = false, label } = Astro.props // tall is for phone videos, and sits beside the text. sound leaves the sound on
+const still = await getImage({ src: poster, width: 1280, format: 'webp' })
+---
+
+<figure class:list={[tall ? 'side' : 'wide']}>
+  <video controls playsinline muted={!sound} preload="none" poster={still.src} aria-label={label} class:list={{ tall }}>
+    <source src={src} type="video/mp4" />
+  </video>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  video { width: 100%; background: #000; aspect-ratio: 16 / 9; }
+  video.tall { aspect-ratio: 9 / 16; max-height: 80vh; }
+</style>

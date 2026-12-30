@@ -1,0 +1,52 @@
+---
+// Block diagram for the Thunderbots page: how the voltage gets across the isolation barrier.
+const blocks = [
+  { name: 'Capacitors', what: '2 mF at 200 V', note: '', x: 20, w: 140 },
+  { name: 'Divider', what: '1/61, 0.1% resistors', note: '3 × 200 kΩ over 10 kΩ', x: 200, w: 168 },
+  { name: 'MCP33141', what: '12-bit SAR ADC', note: '4.096 V reference', x: 408, w: 150 },
+  { name: 'ISO6731', what: 'digital isolator', note: '', x: 598, w: 140 },
+  { name: 'ESP32-S3', what: 'checks each frame', note: '', x: 806, w: 154 },
+]
+---
+
+<figure class="wide">
+  <div class="drawing">
+    <svg class="big" viewBox="0 0 980 270" role="img" aria-labelledby="vc-t">
+      <title id="vc-t">Signal path: capacitors at 200 volts, a 1/61 resistor divider, an MCP33141 12-bit ADC, an ISO6731 digital isolator across the barrier, then the ESP32-S3.</title>
+      <rect x="0" y="0" width="668" height="270" fill="#e6e9eb" />
+      <text x="18" y="30" class="strong">High-voltage side</text>
+      <text x="962" y="30" text-anchor="end" class="strong">Low-voltage side</text>
+      <path class="wire" d="M668 0V88M668 178V270" stroke-dasharray="7 6" />
+      <path class="wire" d="M160 133H200M368 133H408M558 133H598M738 133H806" />
+      {blocks.map(({ name, what, note, x, w }) => (
+        <g>
+          <rect class="box" x={x} y="88" width={w} height="90" />
+          <text x={x + w / 2} y="128" text-anchor="middle" class="strong">{name}</text>
+          <text x={x + w / 2} y="150" text-anchor="middle">{what}</text>
+          <text x={x + w / 2} y="204" text-anchor="middle" class="soft">{note}</text>
+        </g>
+      ))}
+      <text x="577" y="76" text-anchor="middle" class="soft">SPI</text>
+      <text x="772" y="76" text-anchor="middle" class="soft">SPI</text>
+      <text x="684" y="252" class="soft">isolation barrier</text>
+    </svg>
+    <svg class="small" viewBox="0 0 330 500" aria-hidden="true">
+      <rect x="0" y="0" width="330" height="338" fill="#e6e9eb" />
+      <text x="12" y="24" class="strong">High-voltage side</text>
+      <text x="12" y="488" class="strong">Low-voltage side</text>
+      <path class="wire" d="M165 98V122M165 184V208M165 270V306M165 370V400" />
+      <path class="wire" d="M0 338H66M264 338H330" stroke-dasharray="7 6" />
+      {blocks.map(({ name, what }, i) => {
+        const y = [36, 122, 208, 306, 400][i]
+        return (
+          <g>
+            <rect class="box" x="70" y={y} width="190" height="62" />
+            <text x="165" y={y + 27} text-anchor="middle" class="strong">{name}</text>
+            <text x="165" y={y + 47} text-anchor="middle">{what}</text>
+          </g>
+        )
+      })}
+    </svg>
+  </div>
+  <figcaption>Version 2. The capacitors were chosen before this project.</figcaption>
+</figure>

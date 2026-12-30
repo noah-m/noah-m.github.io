@@ -1,0 +1,56 @@
+---
+title: A machine that dries copper sheets
+summary: Drying nearly 2,000 copper sheets by hand was one person's whole job, so I built a machine to do it.
+where: TRIUMF, Canada's particle physics lab (co-op)
+when: October to November 2025
+order: 2
+cover: ./dried-sheet-leaving-rollers.jpg
+coverAlt: The dryer on a workbench outside, with a long copper sheet coming out of its rollers
+---
+import Photo from '../../../components/Photo.astro'
+import Video from '../../../components/Video.astro'
+import DryerSteps from '../../../components/DryerSteps.astro'
+import still from './dried-sheet-leaving-rollers.jpg'
+import knives from './air-knives-and-exit-guides-closeup.jpg'
+import gears from './stepper-gears-belt-closeup.jpg'
+import cad from './dryer-cad.png'
+import whole from './dryer-high-res.jpg'
+
+<Video sound src="/video/copper-dryer.mp4" poster={still} label="A copper sheet going through the dryer" caption="A washed sheet goes in on the left and comes out dry on the right." />
+
+The experiment I worked on at TRIUMF has magnets that need more than 2,000 A. The current gets to them through flexible leads, each one a thick stack of thin copper sheets that is soldered solid at both ends and loose in the middle, so it can bend. We made them ourselves, because at first we didn't know of a flexible cable that could carry that much. One of the tasks was the cutting, tinning, washing, and drying of nearly 2,000 of those sheets.
+
+The drying had to be done in parallel to the tinning and washing to prevent the copper from corroding, which required 3 people, with one of those people only drying sheets. Getting three people free at the same time was hard.
+
+<DryerSteps />
+
+## The carwash
+
+It started with an email asking if I had time to build a "carwash for copper foil", one machine that would do all of it. I was very much in. We spent a lot of time debating an orbital sander vs horizontal rollers for the scrubbing, which turned out to be very difficult to automate, and the idea started to die.
+
+I still wanted to do the drying. It was the only reason we needed a third person, and it seemed like something I could automate quickly without holding anybody up. So I built just that part, mostly in my spare time after work.
+
+<Photo src={knives} side alt="Close-up of two grey printed air nozzles facing each other, with curved white guides beyond them" caption="The two air knives, and the guides after I redid them." />
+
+The sheet goes in standing on its edge. Two pairs of rollers pull it through, and between them it passes two air knives, which are hollow printed parts with a thin slot that blows the water off. I printed the first one over a weekend, tested it with quarter inch tubing, and went back and switched to half inch. I also reshaped the nozzle to take advantage of the Coandă effect, so that the jet clings to the nozzle's surface and pulls the surrounding air along with it.
+
+## Parts that could be swapped
+
+Normally I consider good engineering to be iterative. This was one of the few times where I intentionally did not want to rely on iteration, because the machine was going into work that was already happening. So I kept it simple, and anything that I might get wrong was a printed part that I could swap.
+
+<Photo src={gears} side alt="A stepper motor driving two printed gears and a toothed belt" caption="One stepper motor turns all four rollers, through printed gears and a belt." />
+
+I ended up needing that. The guides from my first design didn't work well enough in the first real test, so I remodelled them and added a second pair. After that it worked great with only two people, which also made it a lot easier to schedule.
+
+I usually work in SolidWorks, but I used Fusion 360 because the rest of the group did. It has since grown on me.
+
+<div class="row wide">
+  <Photo src={cad} alt="CAD model of the dryer: two towers of rollers on an aluminum frame" caption="The Fusion 360 model." />
+  <Photo src={whole} alt="The finished dryer on a wooden bench" caption="The real one." />
+</div>
+
+## Fighter jets
+
+Two weeks later it became very likely that the leads we had been making by hand would be replaced with manufactured ones. It turns out that flexible cables like that do exist. The aerospace industry has them made for fighter jets. Go figure.
+
+I was, as I wrote at the time, "a bit out of a job without flex leads", so I took on figuring out how we could test the new ones as soon as they arrived. I ran 40 A through a sample and measured the voltage drop twice, lug to lug and then braid to braid, to separate the resistance of the cable from the resistance of its crimped ends. The cable came out within 10% of its datasheet.
